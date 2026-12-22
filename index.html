@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mapeamento das Teclas - Personalizador</title>
+ <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #f0f2f5;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 10px 6px;
+      margin: 0;
+    }
+
+    #areaExportacao {
+      background-color: #f0f2f5;
+      padding: 10px 6px;
+      border-radius: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 100%;
+      max-width: 460px;
+      box-sizing: border-box;
+    }
+
+    .mapa-container {
+      background-color: #a6f2ff;
+      border: 4px solid #000;
+      border-radius: 26px;
+      padding: 16px 10px;
+      width: 100%;
+      box-sizing: border-box;
+      box-shadow: 0 8px 16px rgba(0,0,0,0.2);
+      text-align: center;
+    }
+
+    h2 { margin-top: 0; font-size: 21px; color: #000; }
+
+    .seletor-numerico-box {
+      background: rgba(255, 255, 255, 0.75);
+      border: 2px solid #0033cc;
+      border-radius: 10px;
+      padding: 8px;
+      margin-bottom: 10px;
+    }
+
+    .seletor-numerico-titulo {
+      font-size: 12px;
+      font-weight: bold;
+      color: #0033cc;
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    .grupo-botoes-num { display: flex; gap: 6px; justify-content: center; }
+
+    .btn-modo-num {
+      flex: 1;
+      padding: 6px 6px;
+      font-size: 11px;
+      font-weight: bold;
+      border: 2px solid #0033cc;
+      border-radius: 6px;
+      cursor: pointer;
+      background: #fff;
+      color: #0033cc;
+      transition: all 0.15s;
+    }
+
+    .btn-modo-num.ativo { background: #0033cc; color: #fff; }
+
+    .tecla-fisica {
+      background: linear-gradient(145deg, #3a3a3a, #1a1a1a);
+      color: #fff;
+      border: 2px solid #000;
+      border-radius: 6px;
+      box-shadow: 0 3px 0 #000;
+      font-weight: bold;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.15s ease;
+      user-select: none;
+      box-sizing: border-box;
+      white-space: nowrap;
+    }
+
+    .tecla-fisica:hover { border-color: #007bff; transform: translateY(-2px); }
+    .tecla-fisica:active { transform: translateY(2px); box-shadow: 0 1px 0 #000; }
+
+    .barra-superior {
+      display: flex;
+      justify-content: center;
+      gap: 2px;
+      border: 3px solid #0033cc;
+      border-radius: 10px;
+      padding: 5px 4px;
+      background: #000;
+      margin-bottom: 16px;
+    }
+
+    .barra-superior .tecla-fisica { flex: 1; height: 34px; font-size: 12px; padding: 0 1px; }
+    .corpo-mapa { display: flex; justify-content: center; align-items: flex-start; gap: 0; width: 100%; }
+    .bloco-esquerdo { display: flex; flex-direction: column; align-items: center; }
+
+    .membrana {
+      display: grid;
+      grid-template-columns: repeat(4, 42px);
+      gap: 6px;
+      background: #2b4c7e;
+      padding: 11px;
+      border-radius: 14px;
+      border: 2px solid #1a2e4c;
+    }
+
+    .btn-membrana {
+      height: 42px;
+      border-radius: 7px;
+      border: 2px solid #000;
+      font-weight: bold;
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-sizing: border-box;
+    }
+
+    .cinza { background-color: #cccccc; color: #000; }
+    .amarelo { background-color: #ffff55; color: #000; }
+    .vermelho { background-color: #ff1a1a; color: #000; font-size: 11px; }
+    .verde { background-color: #1aff1a; color: #000; font-size: 11px; }
+
+    .linha-inferior {
+      display: grid;
+      grid-template-columns: repeat(4, 42px);
+      gap: 6px;
+      padding: 0 13px;
+    }
+
+    .coluna-conexao { display: flex; flex-direction: column; align-items: center; overflow: visible; }
+    .traco-vertical { width: 4px; height: 15px; background-color: #000; }
+
+    .linha-inferior .tecla-fisica {
+      min-width: 42px;
+      width: max-content;
+      height: 42px;
+      font-size: 15px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .coluna-direita { display: flex; flex-direction: column; gap: 6px; padding-top: 13px; }
+    .linha-conexao { display: flex; align-items: center; height: 42px; }
+    .traco { width: 12px; height: 4px; background-color: #000; }
+
+    .coluna-direita .tecla-fisica {
+      min-width: 42px;
+      width: max-content;
+      height: 42px;
+      padding: 0 8px;
+      font-size: 15px;
+    }
+
+    .secao-adicionais { margin-top: 18px; width: 100%; text-align: center; box-sizing: border-box; }
+    .titulo-adicionais { color: #ff5722; font-size: 17px; font-weight: bold; margin: 0 0 12px 0; }
+    .lista-adicionais { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 8px; }
+
+    .lista-adicionais .tecla-fisica {
+      min-width: 44px;
+      width: max-content;
+      height: 44px;
+      padding: 0 9px;
+      font-size: 15px;
+    }
+
+    .acoes-exportar {
+      display: flex;
+      gap: 10px;
+      margin-top: 14px;
+      max-width: 460px;
+      width: 100%;
+      justify-content: center;
+      flex-wrap: wrap;
+      padding: 0 6px;
+      box-sizing: border-box;
+    }
+
+    .btn-exportar {
+      flex: 1;
+      min-width: 160px;
+      padding: 12px 14px;
+      font-size: 14px;
+      font-weight: bold;
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+      transition: transform 0.15s, opacity 0.15s;
+    }
+
+    .btn-exportar:hover { transform: translateY(-2px); opacity: 0.95; }
+    .btn-img { background-color: #25d366; }
+    .btn-pdf { background-color: #e53935; }
+
+    .tecla-dupla-box {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: flex-start;
+      width: 38px;
+      height: 38px;
+      padding: 2px 4px;
+      box-sizing: border-box;
+      font-size: 10px;
+      line-height: 1.1;
+    }
+
+    .tecla-dupla-baixo { display: flex; justify-content: space-between; width: 100%; }
+    .barra-superior .tecla-dupla-box { width: 100%; height: 100%; padding: 2px 3px; font-size: 8px; }
+
+    .modal-fundo {
+      display: none;
+      position: fixed;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(0, 0, 0, 0.8);
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+      padding: 10px;
+      box-sizing: border-box;
+    }
+
+    .modal-conteudo {
+      background: #222;
+      padding: 15px;
+      border-radius: 12px;
+      max-width: 100%;
+      width: 920px;
+      color: #fff;
+      text-align: center;
+      border: 2px solid #555;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .teclado-scroll-area { width: 100%; overflow-x: auto; margin-top: 10px; border-radius: 8px; background: #111; }
+    .teclado-completo-wrapper { display: flex; gap: 14px; padding: 12px; width: max-content; margin: 0 auto; }
+    .secao-teclado { display: flex; flex-direction: column; gap: 5px; }
+    .fileira-teclado { display: flex; justify-content: center; gap: 4px; }
+
+    .tecla-opcao {
+      background: #333;
+      color: #fff;
+      border: 1px solid #555;
+      border-radius: 4px;
+      padding: 6px;
+      font-weight: bold;
+      cursor: pointer;
+      min-width: 34px;
+      height: 34px;
+      font-size: 11px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-sizing: border-box;
+      white-space: nowrap;
+    }
+
+    .tecla-opcao.opcao-dupla { padding: 0; }
+    .tecla-opcao.opcao-dupla .tecla-dupla-box { width: 34px; height: 34px; font-size: 10px; padding: 2px 4px; }
+    .tecla-opcao:hover { background: #007bff; }
+
+    .btn-fechar {
+      margin-top: 15px;
+      padding: 8px 24px;
+      background: #dc3545;
+      color: #fff;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="areaExportacao">
+    <div class="mapa-container">
+      <h2>Mapeamento das Teclas</h2>
+      <p style="font-size: 12px; margin-top: -8px; margin-bottom: 10px;">Escolha o padrão numérico ou clique em uma tecla para alterar</p>
+
+      <div class="seletor-numerico-box">
+        <span class="seletor-numerico-titulo">Padrão dos números (1 a 0):</span>
+        <div class="grupo-botoes-num">
+          <button class="btn-modo-num ativo" id="btnModoSuperior" onclick="definirModoNumerico('superior')">
+            Números Superiores (1-0)
+          </button>
+          <button class="btn-modo-num" id="btnModoNumpad" onclick="definirModoNumerico('numpad')">
+            Teclado Numérico (Num)
+          </button>
+        </div>
+      </div>
+
+      <div class="barra-superior" id="barraNumeros">
+        <div class="tecla-fisica" data-num="1" onclick="abrirTeclado(this)">1</div>
+        <div class="tecla-fisica" data-num="2" onclick="abrirTeclado(this)">2</div>
+        <div class="tecla-fisica" data-num="3" onclick="abrirTeclado(this)">3</div>
+        <div class="tecla-fisica" data-num="4" onclick="abrirTeclado(this)">4</div>
+        <div class="tecla-fisica" data-num="5" onclick="abrirTeclado(this)">5</div>
+        <div class="tecla-fisica" data-num="6" onclick="abrirTeclado(this)">6</div>
+        <div class="tecla-fisica" data-num="7" onclick="abrirTeclado(this)">7</div>
+        <div class="tecla-fisica" data-num="8" onclick="abrirTeclado(this)">8</div>
+        <div class="tecla-fisica" data-num="9" onclick="abrirTeclado(this)">9</div>
+        <div class="tecla-fisica" data-num="0" onclick="abrirTeclado(this)">0</div>
+      </div>
+
+      <div class="corpo-mapa">
+        <div class="bloco-esquerdo">
+          <div class="membrana">
+            <div class="btn-membrana cinza">1</div>
+            <div class="btn-membrana cinza">2</div>
+            <div class="btn-membrana cinza">3</div>
+            <div class="btn-membrana amarelo">+</div>
+
+            <div class="btn-membrana cinza">4</div>
+            <div class="btn-membrana cinza">5</div>
+            <div class="btn-membrana cinza">6</div>
+            <div class="btn-membrana amarelo">-</div>
+
+            <div class="btn-membrana cinza">7</div>
+            <div class="btn-membrana cinza">8</div>
+            <div class="btn-membrana cinza">9</div>
+            <div class="btn-membrana vermelho">CANC</div>
+
+            <div class="btn-membrana amarelo">◀</div>
+            <div class="btn-membrana cinza">0</div>
+            <div class="btn-membrana amarelo">▶</div>
+            <div class="btn-membrana verde">PLAY</div>
+          </div>
+
+          <div class="linha-inferior">
+            <div class="coluna-conexao" style="grid-column: 1;">
+              <div class="traco-vertical"></div>
+              <div class="tecla-fisica" onclick="abrirTeclado(this)">V</div>
+            </div>
+            <div class="coluna-conexao" style="grid-column: 3;">
+              <div class="traco-vertical"></div>
+              <div class="tecla-fisica" onclick="abrirTeclado(this)">A</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="coluna-direita">
+          <div class="linha-conexao">
+            <div class="traco"></div>
+            <div class="tecla-fisica" onclick="abrirTeclado(this)">J</div>
+          </div>
+          <div class="linha-conexao">
+            <div class="traco"></div>
+            <div class="tecla-fisica" onclick="abrirTeclado(this)">Y</div>
+          </div>
+          <div class="linha-conexao">
+            <div class="traco"></div>
+            <div class="tecla-fisica" onclick="abrirTeclado(this)">U</div>
+          </div>
+          <div class="linha-conexao">
+            <div class="traco"></div>
+            <div class="tecla-fisica" onclick="abrirTeclado(this)">Enter ↵</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="secao-adicionais">
+      <h3 class="titulo-adicionais">Teclas adicionais, ligadas por fora</h3>
+      <div class="lista-adicionais">
+        <div class="tecla-fisica" onclick="abrirTeclado(this)">D</div>
+        <div class="tecla-fisica" onclick="abrirTeclado(this)">L</div>
+        <div class="tecla-fisica" onclick="abrirTeclado(this)">.</div>
+        <div class="tecla-fisica" style="font-size: 13px;" onclick="abrirTeclado(this)">F1</div>
+        <div class="tecla-fisica" style="font-size: 12px;" onclick="abrirTeclado(this)">DEL</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="acoes-exportar">
+    <button class="btn-exportar btn-img" onclick="exportarArquivo('imagem')">
+      📷 Salvar Imagem (WhatsApp)
+    </button>
+    <button class="btn-exportar btn-pdf" onclick="exportarArquivo('pdf')">
+      📄 Salvar PDF (WhatsApp)
+    </button>
+  </div>
+
+  <div class="modal-fundo" id="modalTeclado">
+    <div class="modal-conteudo">
+      <h3 style="margin: 0 0 4px 0;">Escolha a nova tecla</h3>
+      <p style="font-size: 12px; color: #aaa; margin: 0;">Deslize o teclado para os lados se estiver no celular</p>
+      
+      <div class="teclado-scroll-area" id="areaScrollTeclado">
+        <div class="teclado-completo-wrapper">
+          <div class="secao-teclado" id="blocoPrincipal"></div>
+          <div class="secao-teclado" id="blocoNavegacao"></div>
+          <div class="secao-teclado" id="blocoNumpad"></div>
+        </div>
+      </div>
+
+      <button class="btn-fechar" onclick="fecharTeclado()">Cancelar</button>
+    </div>
+  </div>
+  <script>
+    let teclaAtualSelecionada = null;
+
+    function definirModoNumerico(modo) {
+      const teclas = document.querySelectorAll('#barraNumeros .tecla-fisica');
+      const btnSup = document.getElementById('btnModoSuperior');
+      const btnNum = document.getElementById('btnModoNumpad');
+
+      if (modo === 'superior') {
+        btnSup.classList.add('ativo');
+        btnNum.classList.remove('ativo');
+        teclas.forEach(t => {
+          t.textContent = t.getAttribute('data-num');
+          t.style.fontSize = '12px';
+        });
+      } else {
+        btnNum.classList.add('ativo');
+        btnSup.classList.remove('ativo');
+        teclas.forEach(t => {
+          t.textContent = t.getAttribute('data-num') + ' Num';
+          t.style.fontSize = '8px';
+        });
+      }
+    }
+
+    const teclasDuplas = {
+      'HIFEN': '<div class="tecla-dupla-box"><span>_</span><span>-</span></div>',
+      'IGUAL': '<div class="tecla-dupla-box"><span>+</span><div class="tecla-dupla-baixo"><span>=</span><span>§</span></div></div>'
+    };
+
+    const layoutPrincipal = [
+      ['ESC', 'F1', 'F2', 'F3', 'F4', 'F5', 'F6', 'F7', 'F8', 'F9', 'F10', 'F11', 'F12'],
+      ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', 'HIFEN', 'IGUAL', 'BACKSPACE'],
+      ['TAB', 'Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P', 'ENTER ↵'],
+      ['CAPS', 'A', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L', 'Ç'],
+      ['SHIFT', 'Z', 'X', 'C', 'V', 'B', 'N', 'M', ',', '.', ';', '/'],
+      ['CTRL', 'ALT', 'ESPAÇO', 'ALT GR', 'CTRL']
+    ];
+
+    const layoutNavegacao = [
+      ['PRTSC', 'SCRLK', 'PAUSE'],
+      ['INS', 'HOME', 'PGUP'],
+      ['DEL', 'END', 'PGDN'],
+      [''],
+      ['↑'],
+      ['←', '↓', '→']
+    ];
+
+    const layoutNumpad = [
+      ['NUM', '÷', '*', '-'],
+      ['7 (Num)', '8 (Num)', '9 (Num)', '+'],
+      ['4 (Num)', '5 (Num)', '6 (Num)', '. (Num)'],
+      ['1 (Num)', '2 (Num)', '3 (Num)', ', (Num)'],
+      ['0 (Num)', 'ENTER (Num)']
+    ];
+
+    function montarSecao(idContainer, matrizTeclas) {
+      const container = document.getElementById(idContainer);
+      matrizTeclas.forEach(fileira => {
+        const divFileira = document.createElement('div');
+        divFileira.className = 'fileira-teclado';
+        
+        fileira.forEach(tecla => {
+          if (tecla === '') {
+            const espaco = document.createElement('div');
+            espaco.style.height = '34px';
+            divFileira.appendChild(espaco);
+            return;
+          }
+
+          const btn = document.createElement('button');
+          btn.className = 'tecla-opcao';
+          
+          if (teclasDuplas[tecla]) {
+            btn.innerHTML = teclasDuplas[tecla];
+            btn.classList.add('opcao-dupla');
+          } else {
+            btn.textContent = tecla;
+          }
+          
+          btn.onclick = () => selecionarNovaTecla(tecla);
+          divFileira.appendChild(btn);
+        });
+        
+        container.appendChild(divFileira);
+      });
+    }
+
+    montarSecao('blocoPrincipal', layoutPrincipal);
+    montarSecao('blocoNavegacao', layoutNavegacao);
+    montarSecao('blocoNumpad', layoutNumpad);
+
+    function abrirTeclado(elementoTecla) {
+      teclaAtualSelecionada = elementoTecla;
+      document.getElementById('modalTeclado').style.display = 'flex';
+      document.getElementById('areaScrollTeclado').scrollLeft = 0;
+    }
+
+    function fecharTeclado() {
+      document.getElementById('modalTeclado').style.display = 'none';
+      teclaAtualSelecionada = null;
+    }
+
+    function selecionarNovaTecla(chaveTecla) {
+      if (teclaAtualSelecionada) {
+        const ehBarraSuperior = teclaAtualSelecionada.closest('.barra-superior');
+
+        if (ehBarraSuperior) {
+          document.getElementById('btnModoSuperior').classList.remove('ativo');
+          document.getElementById('btnModoNumpad').classList.remove('ativo');
+        }
+
+        if (teclasDuplas[chaveTecla]) {
+          teclaAtualSelecionada.innerHTML = teclasDuplas[chaveTecla];
+          teclaAtualSelecionada.style.padding = '0';
+          teclaAtualSelecionada.style.width = ehBarraSuperior ? '' : '42px';
+        } else {
+          teclaAtualSelecionada.textContent = chaveTecla;
+          teclaAtualSelecionada.style.width = ehBarraSuperior ? '' : 'max-content';
+          
+          if (ehBarraSuperior) {
+            teclaAtualSelecionada.style.fontSize = chaveTecla.length > 2 ? '8px' : '12px';
+          } else if (chaveTecla.length > 5) {
+            teclaAtualSelecionada.style.fontSize = '9px';
+            teclaAtualSelecionada.style.padding = '0 5px';
+          } else if (chaveTecla.length > 2) {
+            teclaAtualSelecionada.style.fontSize = '11px';
+            teclaAtualSelecionada.style.padding = '0 7px';
+          } else {
+            teclaAtualSelecionada.style.fontSize = '15px';
+            teclaAtualSelecionada.style.padding = '0';
+          }
+        }
+      }
+      fecharTeclado();
+    }
+
+        function enviarOuBaixarArquivo(arquivo, urlFallback) {
+      // Tenta abrir o menu nativo de compartilhamento do celular (WhatsApp, etc.)
+      if (navigator.canShare && navigator.canShare({ files: [arquivo] })) {
+        navigator.share({
+          files: [arquivo],
+          title: 'Mapeamento do Teclado',
+          text: 'Segue o mapeamento personalizado do meu teclado.'
+        }).catch(function(erro) {
+          // Se o usuário cancelar o compartilhamento, não faz nada
+          if (erro.name !== 'AbortError') {
+            baixarFallback(urlFallback, arquivo.name);
+          }
+        });
+      } else {
+        // Se estiver no PC ou navegador sem suporte, faz o download normal
+        baixarFallback(urlFallback, arquivo.name);
+      }
+    }
+
+    function baixarFallback(url, nomeArquivo) {
+      const link = document.createElement('a');
+      link.download = nomeArquivo;
+      link.href = url;
+      link.click();
+    }
+
+    function exportarArquivo(tipo) {
+      if (typeof html2canvas === 'undefined') {
+        alert('Aguarde 1 segundo para carregar os recursos ou verifique sua internet.');
+        return;
+      }
+
+      const area = document.getElementById('areaExportacao');
+
+      html2canvas(area, {
+        scale: 2,
+        backgroundColor: '#f0f2f5'
+      }).then(function(canvas) {
+        if (tipo === 'imagem') {
+          canvas.toBlob(function(blob) {
+            const arquivo = new File([blob], 'mapeamento-teclado.png', { type: 'image/png' });
+            const url = URL.createObjectURL(blob);
+            enviarOuBaixarArquivo(arquivo, url);
+          }, 'image/png');
+        } else if (tipo === 'pdf') {
+          if (!window.jspdf) {
+            alert('Aguarde 1 segundo para carregar o gerador de PDF ou verifique sua internet.');
+            return;
+          }
+          const { jsPDF } = window.jspdf;
+          const imgData = canvas.toDataURL('image/png');
+          const larguraPdf = 140;
+          const alturaPdf = (canvas.height * larguraPdf) / canvas.width;
+          
+          const pdf = new jsPDF({
+            orientation: alturaPdf > larguraPdf ? 'portrait' : 'landscape',
+            unit: 'mm',
+            format: [larguraPdf + 20, alturaPdf + 20]
+          });
+
+          pdf.addImage(imgData, 'PNG', 10, 10, larguraPdf, alturaPdf);
+          
+          const pdfBlob = pdf.output('blob');
+          const arquivoPdf = new File([pdfBlob], 'mapeamento-teclado.pdf', { type: 'application/pdf' });
+          const urlPdf = URL.createObjectURL(pdfBlob);
+          enviarOuBaixarArquivo(arquivoPdf, urlPdf);
+        }
+      });
+    }
+  </script>
+</body>
+</html>
