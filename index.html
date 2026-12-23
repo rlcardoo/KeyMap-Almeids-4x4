@@ -555,21 +555,23 @@
       fecharTeclado();
     }
 
-        function enviarOuBaixarArquivo(arquivo, urlFallback) {
-      // Tenta abrir o menu nativo de compartilhamento do celular (WhatsApp, etc.)
-      if (navigator.canShare && navigator.canShare({ files: [arquivo] })) {
+    function enviarOuBaixarArquivo(arquivo, urlFallback) {
+      // Verifica se o dispositivo é um celular/tablet (Android, iPhone, iPad)
+      const ehCelular = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+
+      // Só usa o menu nativo de compartilhamento se for celular
+      if (ehCelular && navigator.canShare && navigator.canShare({ files: [arquivo] })) {
         navigator.share({
           files: [arquivo],
           title: 'Mapeamento do Teclado',
           text: 'Segue o mapeamento personalizado do meu teclado.'
         }).catch(function(erro) {
-          // Se o usuário cancelar o compartilhamento, não faz nada
           if (erro.name !== 'AbortError') {
             baixarFallback(urlFallback, arquivo.name);
           }
         });
       } else {
-        // Se estiver no PC ou navegador sem suporte, faz o download normal
+        // No computador (Windows/Mac/Linux), faz o download direto para a pasta Downloads
         baixarFallback(urlFallback, arquivo.name);
       }
     }
